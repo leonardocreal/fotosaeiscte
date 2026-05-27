@@ -1,36 +1,125 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AEISCTE Fotos
 
-## Getting Started
+Plataforma web em Next.js para partilha de fotografias de eventos da AEISCTE, com galerias públicas alimentadas por pastas públicas do Google Drive e painel de administração protegido.
 
-First, run the development server:
+## Stack
+
+- Next.js App Router, TypeScript e Tailwind CSS
+- Componentes no estilo shadcn/ui
+- Prisma ORM com PostgreSQL
+- Auth.js/NextAuth com Credentials e Google OAuth opcional
+- Google Drive API v3 com API key
+- Pronta para deploy na Vercel
+
+## Configuração local
+
+1. Instalar dependências:
+
+```bash
+npm install
+```
+
+2. Copiar variáveis de ambiente:
+
+```bash
+cp .env.example .env
+```
+
+3. Preencher `.env`:
+
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require"
+AUTH_SECRET="openssl rand -base64 32"
+AUTH_URL="http://localhost:3000"
+ADMIN_EMAIL="admin@example.com"
+ADMIN_PASSWORD="password-inicial-opcional"
+GOOGLE_DRIVE_API_KEY="api-key-google-drive"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+```
+
+`GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` são opcionais. Quando configurados, o login Google só aceita emails que existam na tabela `User` ou o email definido em `ADMIN_EMAIL`.
+
+4. Criar base de dados e Prisma Client:
+
+```bash
+npm run prisma:migrate
+npm run prisma:generate
+```
+
+5. Criar o SUPER_ADMIN inicial:
+
+```bash
+npm run prisma:seed
+```
+
+6. Arrancar o projeto:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+A app fica em `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Google Drive
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Cada evento guarda o ID da pasta Google Drive. A pasta deve estar pública com `Anyone with the link can view`.
 
-## Learn More
+A integração usa `files.list` da Google Drive API v3 e pede os campos:
 
-To learn more about Next.js, take a look at the following resources:
+- `id`
+- `name`
+- `mimeType`
+- `thumbnailLink`
+- `webContentLink`
+- `webViewLink`
+- `createdTime`
+- `modifiedTime`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+São filtrados ficheiros `image/jpeg`, `image/png`, `image/webp` e `image/heic`, ignorando ficheiros no trash. As respostas têm cache/revalidação de 10 minutos.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Páginas
 
-## Deploy on Vercel
+- `/` lista eventos publicados
+- `/eventos/[slug]` mostra a galeria pública
+- `/admin/login` login admin
+- `/admin` dashboard
+- `/admin/eventos` gestão de eventos
+- `/admin/eventos/novo` criar evento
+- `/admin/eventos/[id]/editar` editar evento
+- `/admin/users` gerir administradores
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Avisos por email
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Se um evento publicado ainda não tiver link/ID da pasta Google Drive, a homepage mostra o botão `Avisa-me quando disponíveis`.
+Os emails ficam guardados na tabela `PhotoNotification`. Quando um admin adiciona o link da pasta ao evento, a app tenta enviar um email com a imagem do evento e botão para a galeria.
+
+Para envio real de emails, configura:
+
+```env
+SMTP_HOST=""
+SMTP_PORT="587"
+SMTP_USER=""
+SMTP_PASSWORD=""
+SMTP_FROM="AEISCTE Fotos <fotos@aeiscte.pt>"
+```
+
+## Deploy na Vercel
+
+1. Criar um projeto Vercel ligado ao repositório.
+2. Criar/associar uma base PostgreSQL.
+3. Definir as variáveis de ambiente da `.env.example`.
+4. Correr migrations no ambiente de produção:
+
+```bash
+npx prisma migrate deploy
+npm run prisma:seed
+```
+
+5. Fazer deploy.
+
+## Notas de permissões
+
+- `SUPER_ADMIN` pode criar/remover admins.
+- `ADMIN` gere eventos.
+- O admin com email igual a `ADMIN_EMAIL` é sempre `SUPER_ADMIN` e não pode ser removido.
+- Novos admins podem entrar por Google OAuth se o email estiver autorizado, ou por credentials se tiverem password definida.

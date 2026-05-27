@@ -1,65 +1,47 @@
-import Image from "next/image";
+import { EventCard } from "@/components/event-card";
+import { prisma } from "@/lib/prisma";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const events = await prisma.event.findMany({
+    where: { isPublished: true },
+    orderBy: [{ isFeatured: "desc" }, { date: "desc" }],
+  });
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="relative isolate min-h-screen overflow-hidden bg-[#06060a] text-white">
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_12%_8%,rgba(236,72,153,0.36),transparent_28%),radial-gradient(circle_at_88%_2%,rgba(34,211,238,0.28),transparent_30%),radial-gradient(circle_at_50%_70%,rgba(163,230,53,0.12),transparent_28%),linear-gradient(180deg,#090911_0%,#06060a_62%,#030305_100%)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-cyan-300/60 to-transparent" />
+
+      <section className="relative z-10 mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:px-8">
+        <header className="relative min-h-[42vh] overflow-hidden rounded-lg border border-white/10 bg-black/35 p-5 shadow-2xl shadow-fuchsia-950/25 backdrop-blur-sm sm:p-8">
+          <div className="absolute inset-0 bg-[linear-gradient(120deg,rgba(236,72,153,0.18),transparent_36%),linear-gradient(300deg,rgba(34,211,238,0.16),transparent_42%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#06060a] to-transparent" />
+          <div className="relative flex h-full min-h-[34vh] items-center">
+            <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-8">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/aeiscte-logo-white.png" alt="AEISCTE" className="h-auto w-36 shrink-0 object-contain sm:w-52" />
+              <h1 className="max-w-4xl text-5xl font-black tracking-normal sm:text-7xl lg:text-8xl">
+                As tuas fotos, já disponíveis
+              </h1>
+            </div>
+          </div>
+        </header>
+
+        {events.length ? (
+          <div className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((event) => (
+              <EventCard key={event.id} event={event} />
+            ))}
+          </div>
+        ) : (
+          <div className="relative rounded-lg border border-dashed border-white/20 bg-white/5 p-10 text-center">
+            <h2 className="text-xl font-bold">Ainda não há eventos publicados.</h2>
+            <p className="mt-2 text-white/60">Assim que um admin publicar um evento, ele aparece aqui.</p>
+          </div>
+        )}
+      </section>
+    </main>
   );
 }
